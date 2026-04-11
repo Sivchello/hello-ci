@@ -78,8 +78,9 @@ set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 # Поле «поставщик» в метаданных пакета.
 set(CPACK_PACKAGE_VENDOR "HelloCI")
-# Генерировать ZIP (без MSI/NSIS).
-set(CPACK_GENERATOR "ZIP")
+# Генерировать ZIP (без MSI/NSIS). CACHE — чтобы при отдельном запуске cpack из каталога build
+# переменная попадала в CPackConfig.cmake и не было «CPack generator not specified».
+set(CPACK_GENERATOR "ZIP" CACHE STRING "CPack: генераторы (ZIP и т.д.)")
 # Имя файла архива: проект-версия-ОС.
 set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
 
