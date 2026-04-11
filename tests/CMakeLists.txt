@@ -25,6 +25,15 @@ target_link_libraries(hello_tests
 # Доступ к version.h в каталоге сборки (HELLO_GENERATED_INCLUDE_DIR задан в корне).
 target_include_directories(hello_tests PRIVATE "${HELLO_GENERATED_INCLUDE_DIR}")
 
+# Тот же build_info.h, что и у hello (нужен порядок: сначала генерация заголовка).
+add_dependencies(hello_tests hello_build_info)
+
+# Строгие предупреждения для нашего test_hello.cpp; заголовки GTest — как system (меньше шума от /W4 /WX).
+target_compile_options(hello_tests PRIVATE
+  $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Werror>
+)
+
 # Макросы gtest_discover_tests из модуля GoogleTest (CMake).
 include(GoogleTest)
 # Зарегистрировать отдельные TEST в CTest; PRE_TEST — поиск тестов при запуске (удобно для MSVC).

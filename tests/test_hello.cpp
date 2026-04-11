@@ -1,5 +1,11 @@
 // Заголовок Google Test: макросы TEST, EXPECT_* и т.д.
+#ifdef _MSC_VER
+#pragma warning(push, 0)
+#endif
 #include <gtest/gtest.h>
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 // std::string для проверки строки приветствия.
 #include <string>
@@ -8,6 +14,8 @@
 #include "hello/hello.hpp"
 // Сгенерированный CMake заголовок: HELLO_VERSION, HELLO_PROJECT_NAME.
 #include "version.h"
+// Номер сборки увеличивается при каждой пересборке (cmake/RefreshBuildInfo.cmake).
+#include "generated/build_info.h"
 
 // Проверка: строка приветствия содержит подстроку "Hello".
 TEST(Hello, GreetingContainsHello) {
@@ -24,4 +32,8 @@ TEST(Hello, VersionNotEmpty) {
 // Проверка: имя проекта совпадает с ожидаемым в project().
 TEST(Hello, ProjectNameMatches) {
   EXPECT_STREQ(HELLO_PROJECT_NAME, "HelloCI");
+}
+
+TEST(Hello, BuildNumberIncreasesFromScript) {
+  EXPECT_GT(HELLO_BUILD_NUMBER, 0);
 }

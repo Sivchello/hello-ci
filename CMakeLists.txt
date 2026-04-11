@@ -28,12 +28,14 @@ set(HELLO_BUILD_INFO_HEADER "${HELLO_GENERATED_INCLUDE_DIR}/generated/build_info
 # На Windows путь вида D:\a\... (раннер GitHub Actions) при передаче в shell ломается: \a — escape.
 # Для аргументов cmake -D и -P используем стиль с прямыми слэшами — CMake и cmd это принимают.
 string(REPLACE "\\" "/" HELLO_BUILD_INFO_HEADER_ARG "${HELLO_BUILD_INFO_HEADER}")
+string(REPLACE "\\" "/" HELLO_BINARY_DIR_ARG "${CMAKE_BINARY_DIR}")
 string(REPLACE "\\" "/" HELLO_REFRESH_BUILD_INFO_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/RefreshBuildInfo.cmake")
 # Правило: при необходимости файла build_info.h запустить скрипт RefreshBuildInfo.cmake.
 add_custom_command(
   OUTPUT "${HELLO_BUILD_INFO_HEADER}"
   COMMAND "${CMAKE_COMMAND}"
           "-DOUT_FILE=${HELLO_BUILD_INFO_HEADER_ARG}"
+          "-DHELLO_BINARY_DIR=${HELLO_BINARY_DIR_ARG}"
           "-P" "${HELLO_REFRESH_BUILD_INFO_SCRIPT}"
   COMMENT "Generating build_info.h"
   VERBATIM
@@ -52,10 +54,19 @@ target_include_directories(hello_core
     "${CMAKE_SOURCE_DIR}/include"
     "${HELLO_GENERATED_INCLUDE_DIR}"
 )
+# Без предупреждений компилятора; предупреждение = ошибка (MSVC: /W4 /WX, GCC/Clang: -Wall -Wextra -Wpedantic -Werror).
+target_compile_options(hello_core PRIVATE
+  $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Werror>
+)
 
 # Исполняемый файл приложения.
 add_executable(hello
   src/main.cpp
+)
+target_compile_options(hello PRIVATE
+  $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Werror>
 )
 # Приватная линковка: hello использует hello_core, зависимость не экспортируется дальше.
 target_link_libraries(hello PRIVATE hello_core)
@@ -78,6 +89,13 @@ set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 # Поле «поставщик» в метаданных пакета.
 set(CPACK_PACKAGE_VENDOR "HelloCI")
+# При cpack подключается скрипт: локально имя ZIP дополняется номером сборки (файл build_number.txt).
+configure_file(
+  "${CMAKE_SOURCE_DIR}/cmake/CPackExtra.cmake.in"
+  "${CMAKE_BINARY_DIR}/CPackExtra.cmake"
+  @ONLY
+)
+set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_BINARY_DIR}/CPackExtra.cmake")
 # Генерировать ZIP (без MSI/NSIS). CACHE — чтобы при отдельном запуске cpack из каталога build
 # переменная попадала в CPackConfig.cmake и не было «CPack generator not specified».
 set(CPACK_GENERATOR "ZIP" CACHE STRING "CPack: генераторы (ZIP и т.д.)")

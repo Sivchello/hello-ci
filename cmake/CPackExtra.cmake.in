@@ -1,0 +1,11 @@
+# Выполняется при запуске cpack (не при configure). Локально подставляет имя ZIP с номером сборки.
+# В GitHub Actions переменная CPACK_PACKAGE_FILE_NAME задаётся при configure (-D); не перезаписываем.
+if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true")
+  set(_counter_file "@CMAKE_BINARY_DIR@/include/generated/build_number.txt")
+  if(EXISTS "${_counter_file}")
+    file(READ "${_counter_file}" _num)
+    string(STRIP "${_num}" _num)
+    set(CPACK_PACKAGE_FILE_NAME
+      "@CPACK_PACKAGE_NAME@-@CPACK_PACKAGE_VERSION@-build.${_num}-@CMAKE_SYSTEM_NAME@")
+  endif()
+endif()
