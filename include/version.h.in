@@ -1,0 +1,4 @@
+#pragma once
+
+#define HELLO_VERSION "@PROJECT_VERSION@"
+#define HELLO_PROJECT_NAME "@PROJECT_NAME@"
