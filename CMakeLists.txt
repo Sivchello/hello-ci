@@ -25,12 +25,16 @@ configure_file(
 
 # Путь к заголовку с меткой времени сборки (перезаписывается при каждой сборке).
 set(HELLO_BUILD_INFO_HEADER "${HELLO_GENERATED_INCLUDE_DIR}/generated/build_info.h")
+# На Windows путь вида D:\a\... (раннер GitHub Actions) при передаче в shell ломается: \a — escape.
+# Для аргументов cmake -D и -P используем стиль с прямыми слэшами — CMake и cmd это принимают.
+string(REPLACE "\\" "/" HELLO_BUILD_INFO_HEADER_ARG "${HELLO_BUILD_INFO_HEADER}")
+string(REPLACE "\\" "/" HELLO_REFRESH_BUILD_INFO_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/RefreshBuildInfo.cmake")
 # Правило: при необходимости файла build_info.h запустить скрипт RefreshBuildInfo.cmake.
 add_custom_command(
   OUTPUT "${HELLO_BUILD_INFO_HEADER}"
   COMMAND "${CMAKE_COMMAND}"
-          -DOUT_FILE="${HELLO_BUILD_INFO_HEADER}"
-          -P "${CMAKE_SOURCE_DIR}/cmake/RefreshBuildInfo.cmake"
+          "-DOUT_FILE=${HELLO_BUILD_INFO_HEADER_ARG}"
+          "-P" "${HELLO_REFRESH_BUILD_INFO_SCRIPT}"
   COMMENT "Generating build_info.h"
   VERBATIM
 )
