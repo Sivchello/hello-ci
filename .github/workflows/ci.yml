@@ -3,17 +3,43 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags:
+      - "v*"
   pull_request:
+
+# По умолчанию только чтение; создание Release — в job release (contents: write).
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      # Версия из CMakeLists (project(... VERSION)) и тег релиза vX.Y.Z-build.N
+      version: ${{ steps.version.outputs.version }}
+      release_tag: ${{ steps.version.outputs.tag }}
     steps:
-      # v5+ использует runtime Node.js 24; v4 — устаревший Node 20 (см. GitHub changelog).
       - uses: actions/checkout@v6
 
+      # Совпадает с project(HelloCI VERSION ...) — единый источник для имени ZIP и GitHub Release.
+      - name: Read project version
+        id: version
+        shell: pwsh
+        run: |
+          $raw = Get-Content CMakeLists.txt -Raw
+          if ($raw -notmatch 'project\(HelloCI VERSION ([0-9]+\.[0-9]+\.[0-9]+)') {
+            throw "Could not parse project(HelloCI VERSION ...) in CMakeLists.txt"
+          }
+          $ver = $Matches[1]
+          $run = "${{ github.run_number }}"
+          $tag = "v$ver-build.$run"
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
       - name: Configure
-        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release `
+            "-DCPACK_PACKAGE_FILE_NAME=HelloCI-${{ steps.version.outputs.version }}-build.${{ github.run_number }}-Windows"
 
       - name: Build
         run: cmake --build build --config Release
@@ -21,7 +47,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
-      # Из каталога build подхватывается CPackConfig.cmake; -G ZIP на случай пустого генератора в окружении.
       - name: Package
         working-directory: build
         run: cpack -C Release -G ZIP
@@ -31,3 +56,27 @@ jobs:
         with:
           name: HelloCI-package
           path: build/*.zip
+
+  # После каждого push в main/master: новый релиз с тегом vX.Y.Z-build.<run_number> и ZIP с тем же именем.
+  release:
+    needs: build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: HelloCI-package
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.release_tag }}
+          name: HelloCI ${{ needs.build.outputs.version }} (build ${{ github.run_number }})
+          generate_release_notes: true
+          files: release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
