@@ -1,4 +1,7 @@
+// Заголовок включается один раз на единицу трансляции (после подстановки CMake станет обычным .h).
 #pragma once
 
+// Версия из project(... VERSION ...): при configure подставится, например, 1.0.0.
 #define HELLO_VERSION "@PROJECT_VERSION@"
+// Имя проекта из project(...): подставится строка HelloCI.
 #define HELLO_PROJECT_NAME "@PROJECT_NAME@"

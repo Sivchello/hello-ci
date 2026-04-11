@@ -9,7 +9,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      # v5+ использует runtime Node.js 24; v4 — устаревший Node 20 (см. GitHub changelog).
+      - uses: actions/checkout@v6
 
       - name: Configure
         run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
@@ -24,7 +25,7 @@ jobs:
         run: cpack -B build -C Release
 
       - name: Upload ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HelloCI-package
           path: build/*.zip
